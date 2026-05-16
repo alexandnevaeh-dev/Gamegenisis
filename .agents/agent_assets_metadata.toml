@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "8RhKr1mcc_IazZiBdrL6C"
+uri = "file://artifacts/metroidvania/assets/images/icon.png"
+type = "image"
+title = "metroidforge ai app icon"
+
+[[generated]]
+id = "o53Q4nQOQMz72rWHXkMLN"
+uri = "file://artifacts/metroidvania/assets/images/splash.png"
+type = "image"
+title = "metroidforge splash screen"

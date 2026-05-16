@@ -1,45 +1,84 @@
-# [Project name]
+# MetroidForge AI
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A production-oriented, touch-friendly AI metroidvania game creation platform. Users generate a complete metroidvania game using AI — flowing through Concept → Bible → Story → Characters → World → Mechanics → Audio → Assets → Prototype — then export it as an Android APK/AAB via EAS.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/metroidvania run dev` — run the Expo app
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `AI_INTEGRATIONS_ANTHROPIC_BASE_URL`, `AI_INTEGRATIONS_ANTHROPIC_API_KEY` — auto-provisioned via Replit AI Integrations
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Expo SDK 54 (React Native 0.81) — mobile frontend
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
+- AI: Anthropic Claude (claude-sonnet-4-6 default) via Replit AI Integrations
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Game Engine: Phaser 3 / HTML5 Canvas embedded in WebView
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — source of truth for the API contract
+- `lib/db/src/schema/` — Drizzle ORM table definitions (7 tables)
+- `lib/api-zod/src/generated/` — generated Zod schemas from OpenAPI
+- `lib/integrations-anthropic-ai/` — Replit-managed Anthropic AI client
+- `artifacts/api-server/src/routes/` — Express route handlers (projects, bible, stages, jobs, assets, exports, models)
+- `artifacts/api-server/src/lib/generation-service.ts` — AI generation pipeline (9 stages)
+- `artifacts/metroidvania/app/(tabs)/` — Expo screens (Projects, Studio, Playtest, Export, Settings)
+- `artifacts/metroidvania/state/projectStore.tsx` — React Context for current project + active stage
+- `artifacts/metroidvania/lib/gameEngine.ts` — Self-contained HTML5 Canvas game (Prototype preview)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Contract-first API**: OpenAPI spec → Orval codegen → Zod schemas + React Query hooks
+- **Async generation**: POST /generate returns a job ID immediately; client polls GET /jobs/:id every 1.5s
+- **Self-contained game engine**: HTML5 Canvas platformer with touch controls (no CDN dependencies); injected into WebView
+- **Replit AI Integrations**: No user API key required; Anthropic Claude is billed to Replit credits
+- **UUID text PKs**: `$defaultFn(() => crypto.randomUUID())` for all primary keys
+
+## Generation Pipeline (9 stages)
+
+Each stage builds on previous ones for narrative consistency:
+1. `concept` — game title, tagline, premise, USP
+2. `bible` — world rules, art direction, tone guide, naming conventions
+3. `story` — 3-act story, factions, protagonist/antagonist, plot twists
+4. `characters` — protagonist, NPCs, enemies, minibosses, bosses
+5. `world` — biomes, rooms, progression gates, world map
+6. `mechanics` — movement, combat, abilities, upgrades, XP system
+7. `audio` — music themes, SFX, ambience, dynamic layers
+8. `assets` — sprite specs, tilesets, UI elements, color palette
+9. `prototype` — Phaser 3 configuration (playerConfig, platforms, enemies)
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Create game projects with theme, art style, tone, difficulty, inspiration
+- Generate any/all 9 stages on-demand using AI
+- Regenerate individual stages; each stage shows its content as formatted sections
+- Playtest a self-contained HTML5 canvas platformer (configured by the Prototype stage)
+- Export Android APK/AAB via Expo EAS CLI
+- Configure which Claude model handles each generation task
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Dark game studio aesthetic: primary #7c3aed (purple), accent #06d6d0 (cyan), background #0d0d1a
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `react-native-webview` version 13.12.5 installed but Expo recommends 13.15.0 — minor version mismatch, functionally fine
+- WebView game preview works on native builds; on web (browser preview) it falls back to a text message
+- After updating DB schema, always run `pnpm --filter @workspace/db run push` before restarting the API server
+- The generation-service uses `setImmediate` for async execution — fire-and-forget; server restart will lose in-flight jobs (job status stays "running" in DB)
 
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See `eas.json` for Android APK/AAB build profiles

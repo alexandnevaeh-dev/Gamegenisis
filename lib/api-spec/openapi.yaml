@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MetroidVania AI Game Creation Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: projects
+    description: Game project management
+  - name: bible
+    description: Game bible operations
+  - name: stages
+    description: Generation stage outputs
+  - name: jobs
+    description: Background generation jobs
+  - name: assets
+    description: Game asset management
+  - name: exports
+    description: Android APK/AAB export
+  - name: models
+    description: AI model configuration
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,507 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new game project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project by ID
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/summary:
+    get:
+      operationId: getProjectSummary
+      tags: [projects]
+      summary: Get project summary with stage completion and asset counts
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Project summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectSummary"
+
+  /projects/{projectId}/bible:
+    get:
+      operationId: getGameBible
+      tags: [bible]
+      summary: Get the game bible for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Game bible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameBible"
+        "404":
+          description: Not found
+    put:
+      operationId: upsertGameBible
+      tags: [bible]
+      summary: Create or update the game bible
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameBibleInput"
+      responses:
+        "200":
+          description: Saved game bible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameBible"
+
+  /projects/{projectId}/generate:
+    post:
+      operationId: triggerGeneration
+      tags: [stages]
+      summary: Trigger AI generation for one or more stages
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerationRequest"
+      responses:
+        "202":
+          description: Generation job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+
+  /projects/{projectId}/stages:
+    get:
+      operationId: listStageOutputs
+      tags: [stages]
+      summary: List all stage outputs for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stage outputs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StageOutput"
+
+  /projects/{projectId}/stages/{stage}:
+    get:
+      operationId: getStageOutput
+      tags: [stages]
+      summary: Get a specific stage output
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: stage
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stage output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageOutput"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateStageOutput
+      tags: [stages]
+      summary: Manually edit a stage output
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: stage
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageOutputUpdate"
+      responses:
+        "200":
+          description: Updated stage output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageOutput"
+
+  /projects/{projectId}/stages/{stage}/regenerate:
+    post:
+      operationId: regenerateStage
+      tags: [stages]
+      summary: Regenerate a single stage without affecting others
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: stage
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegenerateRequest"
+      responses:
+        "202":
+          description: Regeneration job started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+
+  /projects/{projectId}/jobs:
+    get:
+      operationId: listProjectJobs
+      tags: [jobs]
+      summary: List all generation jobs for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Generation jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GenerationJob"
+
+  /jobs/{jobId}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Poll a generation job by ID
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerationJob"
+        "404":
+          description: Not found
+
+  /projects/{projectId}/assets:
+    get:
+      operationId: listAssets
+      tags: [assets]
+      summary: List all assets for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Asset"
+
+  /projects/{projectId}/assets/{assetId}:
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: Get asset metadata
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+    delete:
+      operationId: deleteAsset
+      tags: [assets]
+      summary: Delete an asset
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/exports:
+    get:
+      operationId: listExports
+      tags: [exports]
+      summary: List Android export builds for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Export builds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExportBuild"
+    post:
+      operationId: createExport
+      tags: [exports]
+      summary: Trigger an Android APK or AAB export build
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportInput"
+      responses:
+        "202":
+          description: Export build started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportBuild"
+
+  /projects/{projectId}/exports/{exportId}:
+    get:
+      operationId: getExport
+      tags: [exports]
+      summary: Get export build details and status
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: exportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Export build
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportBuild"
+
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List available AI models and providers
+      responses:
+        "200":
+          description: Available models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModelInfo"
+
+  /models/config:
+    get:
+      operationId: getModelConfig
+      tags: [models]
+      summary: Get current model configuration
+      responses:
+        "200":
+          description: Model config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelConfig"
+    put:
+      operationId: saveModelConfig
+      tags: [models]
+      summary: Save model configuration per task type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModelConfigInput"
+      responses:
+        "200":
+          description: Saved config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelConfig"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +549,353 @@ components:
       required:
         - status
 
+    Project:
+      type: object
+      required: [id, name, status, theme, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [draft, generating, ready, exporting, exported]
+        theme:
+          type: string
+        artStyle:
+          type: ["string", "null"]
+        tone:
+          type: ["string", "null"]
+        difficulty:
+          type: ["string", "null"]
+        inspiration:
+          type: ["string", "null"]
+        platform:
+          type: ["string", "null"]
+        preferredMechanics:
+          type: ["string", "null"]
+        completedStages:
+          type: array
+          items:
+            type: string
+        totalAssets:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ProjectInput:
+      type: object
+      required: [name, theme]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        theme:
+          type: string
+          minLength: 1
+        artStyle:
+          type: string
+        tone:
+          type: string
+        difficulty:
+          type: string
+          enum: [casual, normal, hard, hardcore]
+        inspiration:
+          type: string
+        platform:
+          type: string
+        preferredMechanics:
+          type: string
+
+    ProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        theme:
+          type: string
+        artStyle:
+          type: string
+        tone:
+          type: string
+        difficulty:
+          type: string
+        inspiration:
+          type: string
+        platform:
+          type: string
+        preferredMechanics:
+          type: string
+        status:
+          type: string
+
+    ProjectSummary:
+      type: object
+      required: [id, name, status, stages, assetCount, jobCount, exportCount]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        stages:
+          type: object
+          additionalProperties:
+            type: string
+        assetCount:
+          type: integer
+        jobCount:
+          type: integer
+        exportCount:
+          type: integer
+        lastJobAt:
+          type: ["string", "null"]
+
+    GameBible:
+      type: object
+      required: [id, projectId, content, version, lockedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        title:
+          type: ["string", "null"]
+        tagline:
+          type: ["string", "null"]
+        content:
+          type: object
+          additionalProperties: true
+        version:
+          type: integer
+        lockedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    GameBibleInput:
+      type: object
+      required: [content]
+      properties:
+        title:
+          type: string
+        tagline:
+          type: string
+        content:
+          type: object
+          additionalProperties: true
+        locked:
+          type: boolean
+
+    StageOutput:
+      type: object
+      required: [id, projectId, stage, status, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        stage:
+          type: string
+          enum: [concept, bible, story, characters, world, mechanics, audio, assets, prototype]
+        status:
+          type: string
+          enum: [pending, generating, complete, failed, edited]
+        content:
+          type: ["object", "null"]
+          additionalProperties: true
+        modelUsed:
+          type: ["string", "null"]
+        promptSeed:
+          type: ["string", "null"]
+        version:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    StageOutputUpdate:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: object
+          additionalProperties: true
+
+    GenerationJob:
+      type: object
+      required: [id, projectId, stage, status, progress, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        stage:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, complete, failed, cancelled]
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        currentStep:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        modelUsed:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    GenerationRequest:
+      type: object
+      required: [stages]
+      properties:
+        stages:
+          type: array
+          items:
+            type: string
+            enum: [concept, bible, story, characters, world, mechanics, audio, assets, prototype]
+        modelOverrides:
+          type: object
+          additionalProperties:
+            type: string
+
+    RegenerateRequest:
+      type: object
+      properties:
+        modelId:
+          type: string
+        promptHint:
+          type: string
+        keepSeed:
+          type: boolean
+
+    Asset:
+      type: object
+      required: [id, projectId, type, name, url, createdAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        stage:
+          type: ["string", "null"]
+        type:
+          type: string
+          enum: [sprite, icon, ui, audio, music, background, tileset, portrait, other]
+        name:
+          type: string
+        url:
+          type: string
+        mimeType:
+          type: ["string", "null"]
+        sizeBytes:
+          type: ["integer", "null"]
+        metadata:
+          type: ["object", "null"]
+          additionalProperties: true
+        createdAt:
+          type: string
+
+    ExportBuild:
+      type: object
+      required: [id, projectId, buildType, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        projectId:
+          type: string
+        buildType:
+          type: string
+          enum: [apk, aab]
+        status:
+          type: string
+          enum: [queued, building, complete, failed]
+        artifactUrl:
+          type: ["string", "null"]
+        logs:
+          type: ["string", "null"]
+        easBuildId:
+          type: ["string", "null"]
+        appVersion:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ExportInput:
+      type: object
+      required: [buildType]
+      properties:
+        buildType:
+          type: string
+          enum: [apk, aab]
+        appVersion:
+          type: string
+        appId:
+          type: string
+
+    ModelInfo:
+      type: object
+      required: [id, provider, name, capabilities]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [openai, anthropic, gemini, openrouter, replit]
+        name:
+          type: string
+        capabilities:
+          type: array
+          items:
+            type: string
+            enum: [planner, narrative, world, code, audio, assets]
+        isDefault:
+          type: boolean
+        requiresKey:
+          type: boolean
+
+    ModelConfig:
+      type: object
+      required: [id, assignments]
+      properties:
+        id:
+          type: string
+        assignments:
+          type: object
+          additionalProperties:
+            type: string
+        customKeys:
+          type: object
+          additionalProperties:
+            type: string
+        updatedAt:
+          type: string
+
+    ModelConfigInput:
+      type: object
+      required: [assignments]
+      properties:
+        assignments:
+          type: object
+          additionalProperties:
+            type: string
+        customKeys:
+          type: object
+          additionalProperties:
+            type: string
