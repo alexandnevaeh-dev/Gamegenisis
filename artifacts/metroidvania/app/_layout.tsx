@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
+import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -17,7 +18,12 @@ import { setBaseUrl } from "@workspace/api-client-react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProjectProvider } from "@/state/projectStore";
 
-setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+if (Platform.OS !== "web") {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (domain && domain !== "undefined") {
+    setBaseUrl(`https://${domain}`);
+  }
+}
 
 SplashScreen.preventAutoHideAsync();
 

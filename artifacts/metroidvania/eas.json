@@ -7,6 +7,9 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "5a9675d2-5048-4156-a7f8-d4acbaf88afb-00-2onr1k7v5u85u.kirk.replit.dev"
+      },
       "android": {
         "buildType": "apk"
       },
@@ -16,6 +19,9 @@
     },
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "5a9675d2-5048-4156-a7f8-d4acbaf88afb-00-2onr1k7v5u85u.kirk.replit.dev"
+      },
       "android": {
         "buildType": "apk"
       },
@@ -25,6 +31,9 @@
     },
     "apk": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "5a9675d2-5048-4156-a7f8-d4acbaf88afb-00-2onr1k7v5u85u.kirk.replit.dev"
+      },
       "android": {
         "buildType": "apk",
         "gradleCommand": ":app:assembleRelease"
@@ -32,6 +41,9 @@
     },
     "aab": {
       "distribution": "store",
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "5a9675d2-5048-4156-a7f8-d4acbaf88afb-00-2onr1k7v5u85u.kirk.replit.dev"
+      },
       "android": {
         "buildType": "app-bundle",
         "gradleCommand": ":app:bundleRelease"
@@ -39,6 +51,9 @@
     },
     "production": {
       "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_DOMAIN": "5a9675d2-5048-4156-a7f8-d4acbaf88afb-00-2onr1k7v5u85u.kirk.replit.dev"
+      },
       "android": {
         "buildType": "app-bundle"
       },
