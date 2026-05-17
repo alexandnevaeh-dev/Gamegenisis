@@ -73,7 +73,6 @@ Each stage builds on previous ones for narrative consistency:
 
 ## Gotchas
 
-- `react-native-webview` version 13.12.5 installed but Expo recommends 13.15.0 — minor version mismatch, functionally fine
 - WebView game preview works on native builds; on web (browser preview) it falls back to a text message
 - After updating DB schema, always run `pnpm --filter @workspace/db run push` before restarting the API server
 - The generation-service uses `setImmediate` for async execution — fire-and-forget; server restart will lose in-flight jobs (job status stays "running" in DB)
