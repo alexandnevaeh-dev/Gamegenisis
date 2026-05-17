@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -19,8 +18,9 @@ import {
 } from "@workspace/api-client-react";
 import { EmptyState } from "@/components/EmptyState";
 import { StagePanel } from "@/components/StagePanel";
+import { StageGraph, type StageGraphItem } from "@/components/StageGraph";
 import { useColors } from "@/hooks/useColors";
-import { useProject, STAGES } from "@/state/projectStore";
+import { useProject } from "@/state/projectStore";
 
 function useActiveJob(projectId: string | null) {
   const { data: jobs } = useListProjectJobs(projectId ?? "", {
@@ -141,46 +141,12 @@ export default function StudioScreen() {
           </Pressable>
         </View>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.stageTabs}
-        >
-          {STAGES.map((s) => {
-            const stageData = stages?.find((sd) => sd.stage === s.id);
-            const isActive = activeStage === s.id;
-            const isDone = stageData?.status === "complete" || stageData?.status === "edited";
-            const isFail = stageData?.status === "failed";
-            return (
-              <Pressable
-                key={s.id}
-                onPress={() => setActiveStage(s.id)}
-                style={[
-                  styles.stageTab,
-                  {
-                    backgroundColor: isActive ? colors.primary : colors.secondary,
-                    borderColor: isActive ? colors.primary : colors.border,
-                  },
-                ]}
-              >
-                {isDone && (
-                  <View style={[styles.stageDot, { backgroundColor: colors.success }]} />
-                )}
-                {isFail && (
-                  <View style={[styles.stageDot, { backgroundColor: colors.destructive }]} />
-                )}
-                <Text
-                  style={[
-                    styles.stageTabText,
-                    { color: isActive ? "#fff" : colors.secondaryForeground },
-                  ]}
-                >
-                  {s.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <StageGraph
+          items={(stages ?? []) as StageGraphItem[]}
+          activeStage={activeStage}
+          onSelect={setActiveStage}
+          currentJobStage={isGenerating ? (activeJob?.stage ?? null) : null}
+        />
       </View>
 
       <StagePanel
