@@ -1,11 +1,13 @@
 import { Feather } from "@expo/vector-icons";
-import React, { useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,9 +15,17 @@ import {
   useListModels,
   useGetModelConfig,
   useSaveModelConfig,
+  setBaseUrl,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { STAGES } from "@/state/projectStore";
+
+export const API_URL_KEY = "metroidforge:apiUrl";
+
+const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_DOMAIN && process.env.EXPO_PUBLIC_DOMAIN !== "undefined"
+    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
+    : "";
 
 const MODEL_ROLES = [
   { id: "planner", label: "Planner", desc: "Game bible & planning", stages: ["concept", "bible"] },
@@ -38,6 +48,32 @@ export default function SettingsScreen() {
 
   const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+
+  const [apiUrl, setApiUrl] = useState("");
+  const [apiUrlSaved, setApiUrlSaved] = useState(false);
+  const [apiUrlDraft, setApiUrlDraft] = useState("");
+
+  useEffect(() => {
+    AsyncStorage.getItem(API_URL_KEY).then((stored) => {
+      const resolved = stored ?? DEFAULT_API_URL;
+      setApiUrl(resolved);
+      setApiUrlDraft(resolved);
+    });
+  }, []);
+
+  const handleSaveApiUrl = useCallback(() => {
+    const trimmed = apiUrlDraft.trim().replace(/\/+$/, "");
+    setApiUrl(trimmed);
+    if (trimmed) {
+      setBaseUrl(trimmed);
+      AsyncStorage.setItem(API_URL_KEY, trimmed);
+    } else {
+      setBaseUrl(null);
+      AsyncStorage.removeItem(API_URL_KEY);
+    }
+    setApiUrlSaved(true);
+    setTimeout(() => setApiUrlSaved(false), 2000);
+  }, [apiUrlDraft]);
 
   const currentAssignments = Object.keys(assignments).length > 0
     ? assignments
@@ -71,7 +107,7 @@ export default function SettingsScreen() {
       >
         <Text style={[styles.headerTitle, { color: colors.foreground }]}>Settings</Text>
         <Text style={[styles.headerSub, { color: colors.mutedForeground }]}>
-          AI model configuration
+          API & AI model configuration
         </Text>
       </View>
 
@@ -79,6 +115,63 @@ export default function SettingsScreen() {
         contentContainerStyle={{ padding: 16, paddingBottom: bottomPad, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+            API Server
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
+            The URL of your MetroidForge API server. Update this if you host your own backend or your Replit domain changes.
+          </Text>
+
+          <View style={styles.apiRow}>
+            <TextInput
+              value={apiUrlDraft}
+              onChangeText={setApiUrlDraft}
+              placeholder="https://your-domain.replit.dev"
+              placeholderTextColor={colors.mutedForeground}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              style={[
+                styles.apiInput,
+                {
+                  backgroundColor: colors.input,
+                  borderColor: apiUrlDraft !== apiUrl ? colors.primary : colors.border,
+                  color: colors.foreground,
+                },
+              ]}
+            />
+            <Pressable
+              onPress={handleSaveApiUrl}
+              style={({ pressed }) => [
+                styles.apiSaveBtn,
+                {
+                  backgroundColor: apiUrlSaved ? colors.success : colors.primary,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <Feather name={apiUrlSaved ? "check" : "save"} size={15} color="#fff" />
+            </Pressable>
+          </View>
+
+          {apiUrl ? (
+            <View style={[styles.apiStatus, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Feather name="link" size={12} color={colors.accent} />
+              <Text style={[styles.apiStatusText, { color: colors.mutedForeground }]} numberOfLines={1}>
+                Active: {apiUrl}
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.apiStatus, { backgroundColor: colors.destructive + "22", borderColor: colors.destructive + "55" }]}>
+              <Feather name="alert-circle" size={12} color={colors.destructive} />
+              <Text style={[styles.apiStatusText, { color: colors.destructive }]}>
+                No API URL set — game generation will not work
+              </Text>
+            </View>
+          )}
+        </View>
+
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
             Model Assignments
@@ -202,6 +295,32 @@ const styles = StyleSheet.create({
   card: { borderRadius: 12, borderWidth: 1, padding: 16, gap: 14 },
   sectionTitle: { fontSize: 15, fontWeight: "700" },
   sectionSub: { fontSize: 13, lineHeight: 20 },
+  apiRow: { flexDirection: "row", gap: 10, alignItems: "center" },
+  apiInput: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 13,
+  },
+  apiSaveBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  apiStatus: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  apiStatusText: { fontSize: 12, flex: 1 },
   stageRow: {
     borderTopWidth: 1,
     paddingTop: 12,
