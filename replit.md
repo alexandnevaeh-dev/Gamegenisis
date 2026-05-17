@@ -81,4 +81,47 @@ Each stage builds on previous ones for narrative consistency:
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
-- See `eas.json` for Android APK/AAB build profiles
+- See `eas.json` for build profiles (Android APK/AAB + iOS)
+
+## EAS (App Store / Play Store) Workflow
+
+The Expo app lives in `artifacts/metroidvania` (slug `metroidvania`). Run EAS commands from that directory or via the workspace filter.
+
+One-time setup:
+
+```bash
+# Install EAS CLI globally (host machine, not inside Replit container)
+npm install -g eas-cli
+
+# Log in to your Expo account
+pnpm --filter @workspace/metroidvania run eas:login
+
+# Link this folder to an Expo project (writes the projectId into app.json)
+cd artifacts/metroidvania && eas init --id <your-expo-project-id>
+```
+
+Build commands (run from repo root):
+
+```bash
+# Dev client (Android APK + iOS simulator) — for on-device testing
+pnpm --filter @workspace/metroidvania run eas:build:dev
+
+# Internal preview (signed APK for Android, ad-hoc IPA for iOS)
+pnpm --filter @workspace/metroidvania run eas:build:preview
+
+# Android-only
+pnpm --filter @workspace/metroidvania run eas:build:apk   # sideload APK
+pnpm --filter @workspace/metroidvania run eas:build:aab   # Play Store bundle
+
+# Production (App Store + Play Store, both platforms, auto-increments build number)
+pnpm --filter @workspace/metroidvania run eas:build:production
+```
+
+Submit to stores:
+
+```bash
+pnpm --filter @workspace/metroidvania run eas:submit:ios
+pnpm --filter @workspace/metroidvania run eas:submit:android
+```
+
+Before submitting iOS, fill in `submit.production.ios` in `eas.json` (appleId, ascAppId, appleTeamId). Before submitting Android, place your Google Play service-account JSON at `artifacts/metroidvania/google-services.json`.
