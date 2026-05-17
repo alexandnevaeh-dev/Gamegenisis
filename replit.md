@@ -124,3 +124,19 @@ pnpm --filter @workspace/metroidvania run eas:submit:android
 ```
 
 Before submitting iOS, fill in `submit.production.ios` in `eas.json` (appleId, ascAppId, appleTeamId). Before submitting Android, place your Google Play service-account JSON at `artifacts/metroidvania/google-services.json`.
+
+### Running EAS from this Repl
+
+`eas build` reaches for git, which the Replit sandbox blocks. Always prefix with `EAS_NO_VCS=1` so EAS uploads a tarball instead:
+
+```bash
+cd artifacts/metroidvania && EAS_NO_VCS=1 eas build --profile preview --platform android --non-interactive --no-wait
+```
+
+`EXPO_TOKEN` is stored as a Replit Secret and is picked up automatically. The project is linked to Expo project `@alexandnevaeh/metroidvania` (projectId `014b39bc-b2f9-42bb-a7b6-9373fb39025c`).
+
+### Latest preview builds
+
+- **Android preview APK** — build id `17353959-01a7-4190-b20e-82f4371e9933`, status: FINISHED
+  - Direct APK: https://expo.dev/artifacts/eas/3SdAa7mcUSib1XaptimPGX.apk
+  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/17353959-01a7-4190-b20e-82f4371e9933
