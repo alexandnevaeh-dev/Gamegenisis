@@ -48,7 +48,7 @@ export default function BuildScreen() {
   const bottomPad = Platform.OS === "web" ? 34 + 84 : insets.bottom + 80;
 
   const { data: exports, refetch } = useListExports(currentProjectId ?? "", {
-    query: { enabled: !!currentProjectId, refetchInterval: 5000 },
+    query: { enabled: !!currentProjectId, refetchInterval: 5000 } as any,
   });
 
   const createMutation = useCreateExport();

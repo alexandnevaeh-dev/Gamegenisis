@@ -24,13 +24,13 @@ import { useProject } from "@/state/projectStore";
 
 function useActiveJob(projectId: string | null) {
   const { data: jobs } = useListProjectJobs(projectId ?? "", {
-    query: { enabled: !!projectId, refetchInterval: 2000 },
+    query: { enabled: !!projectId, refetchInterval: 2000 } as any,
   });
   const activeJob = jobs?.find(
     (j) => j.status === "queued" || j.status === "running",
   );
   const { data: jobDetail } = useGetJob(activeJob?.id ?? "", {
-    query: { enabled: !!activeJob, refetchInterval: 1500 },
+    query: { enabled: !!activeJob, refetchInterval: 1500 } as any,
   });
   return jobDetail ?? activeJob ?? null;
 }
@@ -42,12 +42,12 @@ export default function StudioScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const { data: project } = useGetProject(currentProjectId ?? "", {
-    query: { enabled: !!currentProjectId, refetchInterval: 5000 },
+    query: { enabled: !!currentProjectId, refetchInterval: 5000 } as any,
   });
 
   const { data: stages, refetch: refetchStages } = useListStageOutputs(
     currentProjectId ?? "",
-    { query: { enabled: !!currentProjectId, refetchInterval: 3000 } },
+    { query: { enabled: !!currentProjectId, refetchInterval: 3000 } as any },
   );
 
   const triggerMutation = useTriggerGeneration();

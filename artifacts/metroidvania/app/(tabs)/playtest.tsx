@@ -31,7 +31,7 @@ export default function PlaytestScreen() {
   const { data: protoOutput } = useGetStageOutput(
     currentProjectId ?? "",
     "prototype",
-    { query: { enabled: !!currentProjectId } },
+    { query: { enabled: !!currentProjectId } as any },
   );
 
   const gameHtml = useMemo(() => {
