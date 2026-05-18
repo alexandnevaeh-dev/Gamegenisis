@@ -137,8 +137,8 @@ cd artifacts/metroidvania && EAS_NO_VCS=1 eas build --profile preview --platform
 
 ### Latest preview builds
 
-- **Android preview APK (latest — API URL fixed)** — build id `9d2fe682-4fd9-44bc-a0bf-6d43e3592b86`, status: FINISHED
+- **Android preview APK (latest — full metroidvania mechanics + start/pause/inventory)** — build id `8fd56879-1064-4cb6-a6e8-cd5b44ab1a38`, status: FINISHED
+  - Direct APK: https://expo.dev/artifacts/eas/iL9DabWUAgfz26T8LNpJaf.apk
+  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/8fd56879-1064-4cb6-a6e8-cd5b44ab1a38
+- **Android preview APK (previous — API URL fixed)** — build id `9d2fe682-4fd9-44bc-a0bf-6d43e3592b86`
   - Direct APK: https://expo.dev/artifacts/eas/kpMGbvEEzk1KkstUeeA98h.apk
-  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/9d2fe682-4fd9-44bc-a0bf-6d43e3592b86
-- **Android preview APK (previous)** — build id `17353959-01a7-4190-b20e-82f4371e9933`
-  - Direct APK: https://expo.dev/artifacts/eas/3SdAa7mcUSib1XaptimPGX.apk
