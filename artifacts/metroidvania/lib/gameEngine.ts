@@ -37,13 +37,14 @@ export function buildGameHTML(protoConfig?: Record<string, unknown>): string {
 *{margin:0;padding:0;box-sizing:border-box;}
 body{background:#0d0d2b;overflow:hidden;touch-action:none;font-family:monospace;}
 canvas{display:block;}
-#ctrl{position:fixed;bottom:0;left:0;right:0;height:130px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;background:linear-gradient(transparent,rgba(0,0,0,0.8));}
-.btn{width:60px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;pointer-events:all;user-select:none;color:#fff;font-size:18px;font-weight:bold;border:2px solid;cursor:pointer;-webkit-user-select:none;}
-.btn-move{background:rgba(124,58,237,0.6);border-color:rgba(124,58,237,0.9);}
-.btn-jump{background:rgba(6,214,208,0.6);border-color:rgba(6,214,208,0.9);font-size:22px;}
-.btn-atk{background:rgba(239,68,68,0.6);border-color:rgba(239,68,68,0.9);font-size:13px;letter-spacing:0;}
-#dpad{display:flex;gap:10px;}
-#acts{display:flex;flex-direction:column;gap:8px;align-items:center;}
+#ctrl{position:fixed;bottom:0;left:0;right:0;height:150px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px 16px;background:linear-gradient(transparent,rgba(0,0,0,0.85));pointer-events:none;}
+.btn{display:flex;align-items:center;justify-content:center;pointer-events:all;user-select:none;-webkit-user-select:none;color:#fff;font-weight:bold;border:2.5px solid;cursor:pointer;transition:transform 0.06s,opacity 0.06s;border-radius:16px;}
+.btn:active,.btn.pressed{transform:scale(0.88);opacity:0.75;}
+.btn-move{width:80px;height:80px;font-size:28px;background:rgba(124,58,237,0.55);border-color:rgba(124,58,237,1);border-radius:50%;}
+.btn-jump{width:88px;height:88px;font-size:30px;background:rgba(6,214,208,0.55);border-color:rgba(6,214,208,1);border-radius:50%;}
+.btn-atk{width:68px;height:68px;font-size:14px;background:rgba(239,68,68,0.55);border-color:rgba(239,68,68,1);border-radius:50%;}
+#dpad{display:flex;gap:14px;align-items:flex-end;}
+#acts{display:flex;flex-direction:row;gap:14px;align-items:flex-end;}
 </style>
 </head>
 <body>
@@ -62,17 +63,33 @@ canvas{display:block;}
 const cfg = ${configJson};
 const c = document.getElementById('c');
 const cx = c.getContext('2d');
-function resize(){c.width=window.innerWidth;c.height=window.innerHeight-130;}
+function resize(){c.width=window.innerWidth;c.height=window.innerHeight-150;}
 resize();
 window.addEventListener('resize',resize);
 
 const keys={L:false,R:false,J:false,A:false};
+const touchMap={};
+function setKey(k,v){keys[k]=v;}
 function addBtn(id,k){
   const el=document.getElementById(id);
-  el.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;},{passive:false});
-  el.addEventListener('touchend',e=>{e.preventDefault();keys[k]=false;},{passive:false});
-  el.addEventListener('mousedown',()=>keys[k]=true);
-  el.addEventListener('mouseup',()=>keys[k]=false);
+  el.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    for(const t of e.changedTouches)touchMap[t.identifier]=k;
+    setKey(k,true);
+    el.classList.add('pressed');
+  },{passive:false});
+  const release=e=>{
+    e.preventDefault();
+    for(const t of e.changedTouches){
+      if(touchMap[t.identifier]===k)delete touchMap[t.identifier];
+    }
+    if(!Object.values(touchMap).includes(k)){setKey(k,false);el.classList.remove('pressed');}
+  };
+  el.addEventListener('touchend',release,{passive:false});
+  el.addEventListener('touchcancel',release,{passive:false});
+  el.addEventListener('mousedown',()=>{setKey(k,true);el.classList.add('pressed');});
+  el.addEventListener('mouseup',()=>{setKey(k,false);el.classList.remove('pressed');});
+  el.addEventListener('mouseleave',()=>{setKey(k,false);el.classList.remove('pressed');});
 }
 addBtn('bL','L');addBtn('bR','R');addBtn('bJ','J');addBtn('bA','A');
 
