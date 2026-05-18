@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,7 +13,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCreateProject } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useCreateProject,
+  getListProjectsQueryKey,
+} from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { useProject } from "@/state/projectStore";
 
@@ -29,6 +34,7 @@ export default function CreateScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { setCurrentProjectId } = useProject();
+  const queryClient = useQueryClient();
   const createMutation = useCreateProject();
 
   const [name, setName] = useState("");
@@ -56,9 +62,15 @@ export default function CreateScreen() {
         },
       },
       {
-        onSuccess: (project) => {
+        onSuccess: async (project) => {
+          await queryClient.invalidateQueries({ queryKey: getListProjectsQueryKey() });
           setCurrentProjectId(project.id);
           router.replace("/(tabs)/studio");
+        },
+        onError: (err: unknown) => {
+          const msg =
+            err instanceof Error ? err.message : "Failed to create the project. Check your network and API URL in Settings.";
+          Alert.alert("Could not create game", msg);
         },
       },
     );

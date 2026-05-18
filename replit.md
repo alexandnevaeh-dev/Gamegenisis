@@ -137,7 +137,9 @@ cd artifacts/metroidvania && EAS_NO_VCS=1 eas build --profile preview --platform
 
 ### Latest preview builds
 
-- **Android preview APK (latest — BYOK with masked-key round-trip + 13 model options: Claude/GPT/Gemini/OpenRouter)** — build id `234ba4e3-fd41-475f-86f0-3f2313a612fa`, status: queued
+- **Android preview APK (latest — fix: "create game doesn't work" — surfaces error alerts + invalidates project list cache on create)** — build id `8308b64b-4d4e-4b44-a49e-bbeeb432340d`, status: queued
+  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/8308b64b-4d4e-4b44-a49e-bbeeb432340d
+- **Android preview APK (previous — BYOK with masked-key round-trip + 13 model options: Claude/GPT/Gemini/OpenRouter)** — build id `234ba4e3-fd41-475f-86f0-3f2313a612fa`, status: queued
   - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/234ba4e3-fd41-475f-86f0-3f2313a612fa
 - **Android preview APK (pre-security-fix — BYOK + 13 model options)** — build id `5bef2b43-d672-46c7-9a13-31685dfa8d95`, status: queued
   - Build page: https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/5bef2b43-d672-46c7-9a13-31685dfa8d95
