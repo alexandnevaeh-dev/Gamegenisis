@@ -123,9 +123,16 @@ canvas{display:block;}
 <script>
 const cfg=${configJson};
 const c=document.getElementById('c');
-const cx=c.getContext('2d');
-function resize(){c.width=window.innerWidth;c.height=window.innerHeight-150;}
-resize();window.addEventListener('resize',resize);
+const cx=c.getContext('2d',{alpha:false});
+// offscreen background cache — re-rendered only on resize
+const bgCanvas=document.createElement('canvas');
+const bgCx=bgCanvas.getContext('2d',{alpha:false});
+function resize(){
+  c.width=window.innerWidth;c.height=window.innerHeight-150;
+  bgCanvas.width=c.width;bgCanvas.height=c.height;
+  renderBgCache();
+}
+window.addEventListener('resize',resize);
 
 // ── state ──
 let gameState='start';
@@ -452,8 +459,8 @@ function drawPlayer(){
 
   const pc=p.dashing?'#06d6d0':(p.atkT>0?'#ffd700':p.col);
 
-  // body glow
-  cx.shadowColor=pc;cx.shadowBlur=10;
+  // body glow — kept low cost; shadowBlur is expensive on mobile
+  cx.shadowColor=pc;cx.shadowBlur=6;
 
   // body
   cx.fillStyle=pc;cx.fillRect(px,py+10,p.w,p.h-10);
@@ -507,7 +514,8 @@ function drawEnemy(e){
   const ex=e.x-camX,ey=e.y-camY;
   const ew=e.w||26,eh=e.h||26;
   const col=e.hitT>0?'#ffffff':(e.col||clrs.enemy||'#ef5350');
-  cx.shadowColor=col;cx.shadowBlur=8;
+  // skip if offscreen
+  if(ex+ew<0||ex>c.width||ey+eh<0||ey>c.height)return;
 
   if(e.type==='flying'){
     // flying: rounded organic shape
@@ -539,56 +547,69 @@ function drawEnemy(e){
   // HP bar above
   cx.fillStyle='rgba(0,0,0,0.6)';cx.fillRect(ex,ey-9,ew,5);
   cx.fillStyle=col;cx.fillRect(ex,ey-9,ew*(e.hp/e.maxHp),5);
-  cx.shadowBlur=0;
+}
+
+// Pre-bake the static parts of the background (base color, star field, nebula glow)
+// into an offscreen canvas. Only the moving mid-layer is drawn per-frame.
+function renderBgCache(){
+  if(!bgCanvas.width||!bgCanvas.height)return;
+  bgCx.fillStyle=bgColors[0]||'#0d0d2b';
+  bgCx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+  // stars
+  bgCx.fillStyle='rgba(255,255,255,0.18)';
+  for(let i=0;i<100;i++){
+    const sx=(i*137+17)%bgCanvas.width;
+    const sy=(i*71+23)%bgCanvas.height;
+    const sz=1+(i%3)*0.5;
+    bgCx.fillRect(sx,sy,sz,sz);
+  }
+  // nebula glow blobs (single bake — much cheaper than per-frame radial gradients)
+  for(let i=0;i<3;i++){
+    const nx=(i*500+300)%bgCanvas.width;
+    const ny=(i*180+100)%bgCanvas.height;
+    const gr=bgCx.createRadialGradient(nx,ny,0,nx,ny,220);
+    gr.addColorStop(0,i%2?'rgba(6,214,208,0.09)':'rgba(124,58,237,0.10)');
+    gr.addColorStop(1,'rgba(0,0,0,0)');
+    bgCx.fillStyle=gr;bgCx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+  }
 }
 
 function drawBackground(){
-  // parallax layer 1 - deep stars
-  cx.fillStyle=bgColors[0]||'#0d0d2b';
-  cx.fillRect(0,0,c.width,c.height);
-  const ox1=camX*0.05,oy1=camY*0.05;
-  cx.fillStyle='rgba(255,255,255,0.18)';
-  for(let i=0;i<120;i++){const sx=((i*137+17)%1800-ox1+1800)%c.width,sy=((i*71+23)%600-oy1+600)%c.height;cx.fillRect(sx,sy,1+(i%3)*0.5,1+(i%3)*0.5);}
-
-  // nebula glow blobs
-  const nbColors=[bgColors[1]||'#1a0a3a',bgColors[2]||'#0a1a2b'];
-  for(let i=0;i<3;i++){
-    const nx=((i*500+300)-camX*0.08+3600)%c.width;
-    const ny=((i*180+100)-camY*0.08+1200)%c.height;
-    const grad=cx.createRadialGradient(nx,ny,0,nx,ny,180);
-    grad.addColorStop(0,nbColors[i%2].replace(')',',0.18)').replace('rgb','rgba').replace('#','rgba(').replace(/(rgba\()([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/,(m,p,r,g,b)=>\`rgba(\${parseInt(r,16)},\${parseInt(g,16)},\${parseInt(b,16)}\`));
-    // simpler nebula with direct rgba
-    const gr2=cx.createRadialGradient(nx,ny,0,nx,ny,200);
-    gr2.addColorStop(0,'rgba(124,58,237,0.07)');gr2.addColorStop(1,'rgba(0,0,0,0)');
-    cx.fillStyle=gr2;cx.fillRect(0,0,c.width,c.height);
-  }
-
-  // parallax layer 2 - mid structures
-  const ox2=camX*0.25;
+  cx.drawImage(bgCanvas,0,0);
+  // only the closer parallax structures move with the camera
+  const ox2=(camX*0.25)%320;
   cx.fillStyle='rgba(40,20,80,0.4)';
-  for(let i=0;i<6;i++){
-    const sx=((i*320+60)-ox2+2400)%( c.width+200)-100;
-    cx.fillRect(sx,c.height*0.2,30+i*8,c.height*0.8);
+  for(let i=-1;i<7;i++){
+    const sx=i*320+60-ox2;
+    cx.fillRect(sx,c.height*0.2,30+((i+1)%6)*8,c.height*0.8);
     cx.fillRect(sx+10,c.height*0.05,12,c.height*0.25);
   }
 }
 
-function drawPlatform(pl){
+// Pre-render each platform once to its own offscreen canvas, then blit per-frame.
+const platCache=new WeakMap();
+function getPlatformSprite(pl){
+  let s=platCache.get(pl);
+  if(s)return s;
   const pw=pl.width||pl.w||100,ph=pl.height||pl.h||20;
-  const px=pl.x-camX,py=pl.y-camY;
-
+  const cv=document.createElement('canvas');cv.width=pw;cv.height=ph;
+  const ccx=cv.getContext('2d');
   const platCol=clrs.platform||'#2d1a6e';
-  const grad=cx.createLinearGradient(px,py,px,py+ph);
+  const grad=ccx.createLinearGradient(0,0,0,ph);
   grad.addColorStop(0,platCol);grad.addColorStop(1,'rgba(20,10,50,0.6)');
-  cx.fillStyle=grad;cx.fillRect(px,py,pw,ph);
-
-  // top glow edge
-  cx.fillStyle='rgba(124,58,237,0.7)';cx.fillRect(px,py,pw,2);
-  // detail lines
-  cx.fillStyle='rgba(0,0,0,0.25)';
-  for(let i=16;i<pw;i+=16)cx.fillRect(px+i,py+3,1,ph-4);
-  // bottom shadow
-  cx.fillStyle='rgba(0,0,0,0.3)';cx.fillRect(px,py+ph-3,pw,3);
+  ccx.fillStyle=grad;ccx.fillRect(0,0,pw,ph);
+  ccx.fillStyle='rgba(124,58,237,0.7)';ccx.fillRect(0,0,pw,2);
+  ccx.fillStyle='rgba(0,0,0,0.25)';
+  for(let i=16;i<pw;i+=16)ccx.fillRect(i,3,1,ph-4);
+  ccx.fillStyle='rgba(0,0,0,0.3)';ccx.fillRect(0,ph-3,pw,3);
+  s={cv,pw,ph};platCache.set(pl,s);return s;
+}
+function drawPlatform(pl){
+  const s=getPlatformSprite(pl);
+  const px=pl.x-camX,py=pl.y-camY;
+  // skip if fully offscreen
+  if(px+s.pw<0||px>c.width||py+s.ph<0||py>c.height)return;
+  cx.drawImage(s.cv,px,py);
 }
 
 function drawHazard(h){
@@ -610,7 +631,8 @@ function drawAbilityPickup(a){
   const ablIcons={double_jump:'DJ',wall_jump:'WJ',dash:'DASH'};
   const col=ablColors[a.type]||'#06d6d0';
 
-  cx.shadowColor=col;cx.shadowBlur=18+Math.sin(t)*8;
+  // soft glow via low-cost shadowBlur (few orbs, so still affordable)
+  cx.shadowColor=col;cx.shadowBlur=10;
   // outer ring
   cx.strokeStyle=col;cx.lineWidth=2;
   cx.beginPath();cx.arc(ax,ay,16+Math.sin(t)*2,0,Math.PI*2);cx.stroke();
@@ -630,7 +652,7 @@ function drawSavePoint(s){
   const t=s.pulse;
   const col=s.used?'rgba(74,222,128,0.4)':'#4caf50';
 
-  cx.shadowColor=col;cx.shadowBlur=s.used?6:14+Math.sin(t)*6;
+  cx.shadowColor=col;cx.shadowBlur=s.used?0:8;
   // crystal shape
   cx.fillStyle=col;
   cx.beginPath();
@@ -665,10 +687,8 @@ function drawMinimap(){
   abilityPickups.forEach(a=>{if(!a.collected){cx.fillStyle='#06d6d0';cx.fillRect(mx+a.x*scale-2,my+a.y*vscale-2,4,4);}});
   // save points
   savePoints.forEach(s=>{cx.fillStyle='#4caf50';cx.fillRect(mx+s.x*scale-2,my+s.y*vscale-2,4,4);});
-  // player
-  cx.shadowColor='#4fc3f7';cx.shadowBlur=6;
+  // player (no shadowBlur — cheaper, contrast already strong)
   cx.fillStyle='#4fc3f7';cx.fillRect(mx+p.x*scale-2,my+p.y*vscale-2,5,5);
-  cx.shadowBlur=0;
   // label
   cx.fillStyle='rgba(124,58,237,0.8)';cx.font='7px monospace';cx.fillText('MAP',mx,my-4);
 }
@@ -719,13 +739,16 @@ function draw(){
   abilityPickups.forEach(a=>drawAbilityPickup(a));
 
   // collectibles
+  const colT=Date.now()/500;
+  const colBob=Math.sin(colT)*3;
   cols.forEach(col=>{
     if(col.done)return;
-    const t=Date.now()/500;
+    const cx_=col.x-camX,cy_=col.y-camY+colBob;
+    if(cx_<-20||cx_>c.width+20||cy_<-20||cy_>c.height+20)return;
     const cc=col.type==='health'?'#4caf50':'#ffd700';
-    cx.shadowColor=cc;cx.shadowBlur=8+Math.sin(t)*4;
-    cx.fillStyle=cc;cx.beginPath();cx.arc(col.x,col.y+Math.sin(t)*3,7,0,Math.PI*2);cx.fill();
-    cx.shadowBlur=0;
+    cx.fillStyle=cc;cx.beginPath();cx.arc(col.x,col.y+colBob,7,0,Math.PI*2);cx.fill();
+    // cheap inner highlight instead of shadowBlur
+    cx.fillStyle='rgba(255,255,255,0.5)';cx.beginPath();cx.arc(col.x-2,col.y-2+colBob,2.5,0,Math.PI*2);cx.fill();
   });
 
   // enemies
@@ -763,6 +786,9 @@ function draw(){
     cx.textAlign='left';
   }
 }
+
+// Initial size + bake the background cache now that renderBgCache is defined.
+resize();
 
 let lastT=performance.now();
 function loop(ts){const dt=Math.min((ts-lastT)/1000,0.05);lastT=ts;update(dt);draw();requestAnimationFrame(loop);}
