@@ -280,38 +280,84 @@ Biome colors: ${JSON.stringify((s.world.biomes as unknown[] | undefined)?.map((b
 }`;
 
     case "prototype":
-      return `Generate a Phaser 3 prototype config for this metroidvania. Return ONLY valid JSON:
+      return `Generate a metroidvania prototype config. Use the game's theme, art direction, and world. Return ONLY valid JSON:
 
 ${base}
-Player: speed=${(s.mechanics.movement as Record<string, unknown> | undefined)?.walkSpeed ?? 200}, jump=${(s.mechanics.movement as Record<string, unknown> | undefined)?.jumpHeight ?? 400}
-Physics: ${JSON.stringify(s.mechanics.physicsConfig ?? { gravity: 600, friction: 0.9 })}
-Start area: ${JSON.stringify(s.world.startArea ?? {})}
+Art direction: ${s.bible.artDirection ?? "dark atmospheric pixel art"}
+Color palette: ${JSON.stringify(s.bible.colorPalette ?? ["#0d0d2b", "#7c3aed", "#06d6d0", "#ef5350"])}
+World start biome: ${JSON.stringify((s.world.biomes as unknown[] | undefined)?.[0] ?? { name: "Ruins", colorScheme: "dark purple" })}
+Start area: ${JSON.stringify(s.world.startArea ?? { description: "crumbling entrance" })}
+
+Rules:
+- Room width must be 1600-2000, height 600
+- bgColors: 3 dark hex colors matching the biome atmosphere
+- playerConfig color must match the game's hero aesthetic
+- Include 8-12 platforms of varied sizes to create interesting vertical/horizontal traversal
+- Include 2-4 patrol enemies and 1-2 flying enemies with thematic colors
+- Include exactly 3 abilityPickups: one double_jump, one wall_jump, one dash — place them in interesting locations requiring exploration
+- Include 2-4 spike hazard strips in dangerous gaps
+- Include 2 savePoints placed at natural rest spots
+- Platform and enemy colors must match the game's art palette
+- Enemy hp: patrol=30-50, flying=20-30
 
 {
-  "playerConfig": { "speed": 200, "jumpForce": 400, "health": 100, "color": "#4fc3f7" },
+  "playerConfig": {
+    "speed": 210, "jumpForce": 440, "health": 100,
+    "color": "#hex matching hero",
+    "startAbilities": []
+  },
   "startRoom": {
-    "name": "Starting Chamber",
-    "width": 800,
+    "name": "thematic room name from the world",
+    "width": 1800,
     "height": 600,
+    "bgColors": ["#darkHex1", "#darkHex2", "#darkHex3"],
     "platforms": [
-      { "x": 0, "y": 550, "width": 800, "height": 50 },
-      { "x": 200, "y": 420, "width": 150, "height": 20 },
-      { "x": 450, "y": 350, "width": 150, "height": 20 },
-      { "x": 100, "y": 280, "width": 120, "height": 20 }
+      { "x": 0, "y": 550, "width": 1800, "height": 50 },
+      { "x": 150, "y": 440, "width": 140, "height": 18 },
+      { "x": 360, "y": 380, "width": 130, "height": 18 },
+      { "x": 560, "y": 460, "width": 90, "height": 18 },
+      { "x": 700, "y": 320, "width": 160, "height": 18 },
+      { "x": 950, "y": 400, "width": 120, "height": 18 },
+      { "x": 1120, "y": 310, "width": 150, "height": 18 },
+      { "x": 1340, "y": 430, "width": 130, "height": 18 },
+      { "x": 1530, "y": 350, "width": 160, "height": 18 },
+      { "x": 0, "y": 200, "width": 110, "height": 18 },
+      { "x": 1690, "y": 200, "width": 110, "height": 18 }
     ],
     "enemies": [
-      { "x": 600, "y": 510, "type": "patrol", "color": "#ef5350" },
-      { "x": 320, "y": 380, "type": "static", "color": "#ef5350" }
+      { "x": 400, "y": 352, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
+      { "x": 750, "y": 292, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
+      { "x": 1160, "y": 282, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
+      { "x": 900, "y": 280, "type": "flying", "hp": 22, "color": "#themeFlierColor", "w": 28, "h": 24 },
+      { "x": 1400, "y": 300, "type": "flying", "hp": 22, "color": "#themeFlierColor", "w": 28, "h": 24 }
+    ],
+    "abilityPickups": [
+      { "x": 185, "y": 410, "type": "double_jump" },
+      { "x": 780, "y": 290, "type": "wall_jump" },
+      { "x": 1155, "y": 280, "type": "dash" }
+    ],
+    "hazards": [
+      { "x": 530, "y": 538, "w": 80, "h": 12, "type": "spikes" },
+      { "x": 1310, "y": 538, "w": 70, "h": 12, "type": "spikes" }
+    ],
+    "savePoints": [
+      { "x": 80, "y": 522 },
+      { "x": 980, "y": 372 }
     ],
     "collectibles": [
-      { "x": 270, "y": 390, "type": "health" },
-      { "x": 520, "y": 320, "type": "coin" },
-      { "x": 150, "y": 250, "type": "coin" }
+      { "x": 390, "y": 352, "type": "coin" },
+      { "x": 720, "y": 292, "type": "health" },
+      { "x": 1370, "y": 402, "type": "coin" }
     ]
   },
-  "physicsConfig": { "gravity": 600, "friction": 0.9 },
-  "touchControls": { "buttonSize": 64, "opacity": 0.7 },
-  "colors": { "background": "#0d0d2b", "platform": "#4a4a8a", "player": "#4fc3f7", "enemy": "#ef5350" }
+  "physicsConfig": { "gravity": 620, "friction": 0.88 },
+  "colors": {
+    "background": "#darkestBgHex",
+    "platform": "#platformColorMatchingBiome",
+    "player": "#playerColor",
+    "enemy": "#enemyColor",
+    "accent": "#accentColorFromPalette"
+  }
 }`;
 
     default:
