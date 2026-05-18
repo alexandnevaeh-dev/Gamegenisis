@@ -27,6 +27,10 @@ export default function PlaytestScreen() {
   const insets = useSafeAreaInsets();
   const { currentProjectId } = useProject();
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+  // Tab bar is position:absolute, so reserve space at the bottom or the in-game
+  // control buttons (joypad / jump / shoot) end up hidden behind it.
+  const tabBarHeight = Platform.OS === "ios" ? 49 : 56;
+  const bottomPad = insets.bottom + tabBarHeight;
 
   const { data: protoOutput } = useGetStageOutput(
     currentProjectId ?? "",
@@ -80,7 +84,7 @@ export default function PlaytestScreen() {
         </View>
       </View>
 
-      <View style={styles.gameContainer}>
+      <View style={[styles.gameContainer, { paddingBottom: bottomPad }]}>
         {WebView ? (
           <WebView
             source={{ html: gameHtml }}
