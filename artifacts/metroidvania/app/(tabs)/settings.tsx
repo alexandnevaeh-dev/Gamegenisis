@@ -273,37 +273,75 @@ export default function SettingsScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.modelChips}
                 >
-                  {(models ?? []).map((m) => (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => setStageModel(stage.id, m.id)}
-                      style={[
-                        styles.modelChip,
-                        {
-                          backgroundColor:
-                            currentModel === m.id
+                  {(models ?? []).map((m) => {
+                    const isSelected = currentModel === m.id;
+                    const providerKeySet = !!(customKeys[m.provider]?.trim());
+                    const isLocked = m.requiresKey && !providerKeySet;
+                    const display = m.name
+                      .replace(/\s*\(BYOK\)\s*$/, "")
+                      .replace(/^Claude\s+/, "");
+                    return (
+                      <Pressable
+                        key={m.id}
+                        onPress={() => setStageModel(stage.id, m.id)}
+                        style={[
+                          styles.modelChip,
+                          {
+                            backgroundColor: isSelected
                               ? colors.primary + "33"
                               : colors.secondary,
-                          borderColor:
-                            currentModel === m.id ? colors.primary : colors.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.modelChipText,
-                          {
-                            color:
-                              currentModel === m.id
-                                ? colors.primary
-                                : colors.mutedForeground,
+                            borderColor: isSelected ? colors.primary : colors.border,
+                            opacity: isLocked && !isSelected ? 0.55 : 1,
                           },
                         ]}
                       >
-                        {m.name.replace("Claude ", "")}
-                      </Text>
-                    </Pressable>
-                  ))}
+                        {isLocked && (
+                          <Feather
+                            name="lock"
+                            size={10}
+                            color={isSelected ? colors.primary : colors.mutedForeground}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.modelChipText,
+                            {
+                              color: isSelected
+                                ? colors.primary
+                                : colors.mutedForeground,
+                            },
+                          ]}
+                        >
+                          {display}
+                        </Text>
+                        {m.requiresKey && (
+                          <View
+                            style={[
+                              styles.byokBadge,
+                              {
+                                backgroundColor: providerKeySet
+                                  ? colors.accent + "33"
+                                  : colors.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.byokBadgeText,
+                                {
+                                  color: providerKeySet
+                                    ? colors.accent
+                                    : colors.mutedForeground,
+                                },
+                              ]}
+                            >
+                              {m.provider.toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
                 </ScrollView>
               </View>
             );
@@ -413,12 +451,21 @@ const styles = StyleSheet.create({
   stageLabel: { fontSize: 13, fontWeight: "600" },
   modelChips: { gap: 8, paddingRight: 4 },
   modelChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1.5,
   },
   modelChipText: { fontSize: 12, fontWeight: "600" },
+  byokBadge: {
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  byokBadgeText: { fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
   saveBtn: {
     flexDirection: "row",
     alignItems: "center",

@@ -61,6 +61,8 @@ function mergeCustomKeys(
 }
 
 router.get("/models", async (_req, res): Promise<void> => {
+  // The list is static for the process lifetime; let clients cache briefly.
+  res.set("cache-control", "public, max-age=300");
   res.json(AVAILABLE_MODELS);
 });
 
