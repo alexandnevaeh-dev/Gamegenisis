@@ -279,86 +279,208 @@ Biome colors: ${JSON.stringify((s.world.biomes as unknown[] | undefined)?.map((b
   ]
 }`;
 
-    case "prototype":
-      return `Generate a metroidvania prototype config. Use the game's theme, art direction, and world. Return ONLY valid JSON:
+    case "prototype": {
+      const biomes = (s.world.biomes as unknown[] | undefined) ?? [];
+      const bosses =
+        ((prev.characters as Record<string, unknown> | undefined)?.bosses as unknown[] | undefined) ?? [];
+      const protagonist =
+        ((prev.characters as Record<string, unknown> | undefined)?.protagonist as Record<string, unknown> | undefined) ??
+        {};
+      return `Generate a full multi-room metroidvania prototype config. The game must include interconnected rooms, doors, a boss with a unique ability reward, breakable walls, fast-travel teleporters, deep collectibles (health tanks, missile expansions, map pieces, lore fragments), and 3 endings keyed off completion %. Return ONLY valid JSON:
 
 ${base}
 Art direction: ${s.bible.artDirection ?? "dark atmospheric pixel art"}
 Color palette: ${JSON.stringify(s.bible.colorPalette ?? ["#0d0d2b", "#7c3aed", "#06d6d0", "#ef5350"])}
-World start biome: ${JSON.stringify((s.world.biomes as unknown[] | undefined)?.[0] ?? { name: "Ruins", colorScheme: "dark purple" })}
-Start area: ${JSON.stringify(s.world.startArea ?? { description: "crumbling entrance" })}
+Protagonist: ${JSON.stringify(pick(protagonist, ["name", "class", "personality"]))}
+Biomes: ${JSON.stringify(biomes.slice(0, 4).map((b) => pick(b, ["id", "name", "atmosphere", "colorScheme"])))}
+Bosses available: ${JSON.stringify(bosses.slice(0, 3).map((b) => pick(b, ["name", "biome", "phases", "storyRole", "rewards"])))}
 
 Rules:
-- Room width must be 1600-2000, height 600
-- bgColors: 3 dark hex colors matching the biome atmosphere
-- playerConfig color must match the game's hero aesthetic
-- Include 8-12 platforms of varied sizes to create interesting vertical/horizontal traversal
-- Include 2-4 patrol enemies and 1-2 flying enemies with thematic colors
-- Include exactly 3 abilityPickups: one double_jump, one wall_jump, one dash — place them in interesting locations requiring exploration
-- Include 2-4 spike hazard strips in dangerous gaps
-- Include 2 savePoints placed at natural rest spots
-- Platform and enemy colors must match the game's art palette
-- Enemy hp: patrol=30-50, flying=20-30
+- Generate EXACTLY 4 rooms with ids "r1","r2","r3","r4". Each room: width=1800, height=600.
+- Each room represents a different biome from the world (use the biomes provided).
+- bgColors per room: 3 dark hex colors matching that biome.
+- Each room: 6-9 platforms creating interesting traversal. Always include a ground platform { x:0, y:550, width:1800, height:50 }.
+- Each room: 2-4 enemies (mix of "patrol" and "flying") with hp 25-45, thematic colors.
+- Hazards: 1-3 spike strips per room placed at the gaps.
+- savePoints: 1-2 per room at natural rest spots.
+- abilityPickups distribution (place them so each unlocks new traversal in later rooms):
+    r1: { type: "double_jump" }
+    r2: { type: "wall_jump" } and { type: "shoot" }
+    r3: { type: "dash" }
+    The boss in r4 must have grantsAbility:"missile"
+- breakables: 1-2 per room. brokenBy: "dash" (crumble walls) or "missile" (bomb walls). Place them gating optional collectibles.
+- collectibles per room: include AT LEAST one of each across the whole game — "coin", "health", "health_tank" (permanent +20 HP), "missile_expansion" (+2 missiles), "map_piece" (reveals nearby rooms), and 2-3 "lore" items with a "text" field containing 1-2 sentences of in-world environmental story (no dialogue tags, just lore — e.g. "The first wardens descended here...").
+- doors: link rooms in a chain r1↔r2↔r3↔r4. Each door uses {x,y,w:24,h:50,toRoom,toX,toY}. The door at the right edge of r1 (x:1750) opens into r2 (toX:80). The door at the left edge of r2 (x:20) returns to r1 (toX:1700). Same pattern for r2↔r3 and r3↔r4. A door MAY have "lockedBy":"<ability>" to require an ability — use this for the r3→r4 door, lockedBy:"shoot".
+- teleporters: place ONE teleporter in r1 and ONE in r4 with unique numeric ids — these enable fast travel after activation.
+- r4 must contain a boss with phases:3, hp:300-400, and grantsAbility:"missile". Use a boss name from the bosses list when possible. Place boss at roughly { x:880, y:460, w:80, h:90 }.
+- startRoomId: "r1". endRoomId: "r4".
+- endings: 3 entries (good / neutral / bad), each 1-2 sentences, environmental storytelling tone matching the world. good = found everything; neutral = mostly finished; bad = rushed.
 
 {
-  "playerConfig": {
-    "speed": 210, "jumpForce": 440, "health": 100,
-    "color": "#hex matching hero",
-    "startAbilities": []
+  "playerConfig": { "speed": 210, "jumpForce": 440, "health": 100, "color": "#heroColor", "startAbilities": [] },
+  "startRoomId": "r1",
+  "endRoomId": "r4",
+  "endings": {
+    "good": "2-sentence true ending tied to lore",
+    "neutral": "2-sentence neutral ending",
+    "bad": "2-sentence bad ending"
   },
-  "startRoom": {
-    "name": "thematic room name from the world",
-    "width": 1800,
-    "height": 600,
-    "bgColors": ["#darkHex1", "#darkHex2", "#darkHex3"],
-    "platforms": [
-      { "x": 0, "y": 550, "width": 1800, "height": 50 },
-      { "x": 150, "y": 440, "width": 140, "height": 18 },
-      { "x": 360, "y": 380, "width": 130, "height": 18 },
-      { "x": 560, "y": 460, "width": 90, "height": 18 },
-      { "x": 700, "y": 320, "width": 160, "height": 18 },
-      { "x": 950, "y": 400, "width": 120, "height": 18 },
-      { "x": 1120, "y": 310, "width": 150, "height": 18 },
-      { "x": 1340, "y": 430, "width": 130, "height": 18 },
-      { "x": 1530, "y": 350, "width": 160, "height": 18 },
-      { "x": 0, "y": 200, "width": 110, "height": 18 },
-      { "x": 1690, "y": 200, "width": 110, "height": 18 }
-    ],
-    "enemies": [
-      { "x": 400, "y": 352, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
-      { "x": 750, "y": 292, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
-      { "x": 1160, "y": 282, "type": "patrol", "hp": 35, "color": "#themeEnemyColor", "w": 26, "h": 26 },
-      { "x": 900, "y": 280, "type": "flying", "hp": 22, "color": "#themeFlierColor", "w": 28, "h": 24 },
-      { "x": 1400, "y": 300, "type": "flying", "hp": 22, "color": "#themeFlierColor", "w": 28, "h": 24 }
-    ],
-    "abilityPickups": [
-      { "x": 185, "y": 410, "type": "double_jump" },
-      { "x": 780, "y": 290, "type": "wall_jump" },
-      { "x": 1155, "y": 280, "type": "dash" }
-    ],
-    "hazards": [
-      { "x": 530, "y": 538, "w": 80, "h": 12, "type": "spikes" },
-      { "x": 1310, "y": 538, "w": 70, "h": 12, "type": "spikes" }
-    ],
-    "savePoints": [
-      { "x": 80, "y": 522 },
-      { "x": 980, "y": 372 }
-    ],
-    "collectibles": [
-      { "x": 390, "y": 352, "type": "coin" },
-      { "x": 720, "y": 292, "type": "health" },
-      { "x": 1370, "y": 402, "type": "coin" }
-    ]
-  },
+  "rooms": [
+    {
+      "id": "r1",
+      "name": "thematic name from biome 1",
+      "biome": "biome1",
+      "width": 1800, "height": 600,
+      "bgColors": ["#dark1","#dark2","#dark3"],
+      "platforms": [
+        { "x":0,"y":550,"width":1800,"height":50 },
+        { "x":180,"y":430,"width":140,"height":18 },
+        { "x":380,"y":370,"width":140,"height":18 },
+        { "x":600,"y":320,"width":150,"height":18 },
+        { "x":900,"y":400,"width":120,"height":18 },
+        { "x":1130,"y":310,"width":150,"height":18 },
+        { "x":1400,"y":420,"width":140,"height":18 }
+      ],
+      "enemies": [
+        { "x":420,"y":342,"type":"patrol","hp":35,"color":"#themeCol","w":26,"h":26 },
+        { "x":950,"y":372,"type":"patrol","hp":35,"color":"#themeCol","w":26,"h":26 },
+        { "x":700,"y":260,"type":"flying","hp":22,"color":"#flierCol","w":28,"h":24 }
+      ],
+      "abilityPickups": [{ "x":210,"y":400,"type":"double_jump" }],
+      "hazards": [{ "x":540,"y":538,"w":80,"h":12,"type":"spikes" }],
+      "savePoints": [{ "x":80,"y":522 }],
+      "collectibles": [
+        { "x":405,"y":340,"type":"coin" },
+        { "x":1170,"y":280,"type":"health_tank" },
+        { "x":1450,"y":390,"type":"lore","text":"1-2 sentence lore fragment about this biome" }
+      ],
+      "breakables": [{ "x":1700,"y":510,"w":40,"h":40,"brokenBy":"dash" }],
+      "doors": [{ "x":1750,"y":500,"w":24,"h":50,"toRoom":"r2","toX":80,"toY":460 }],
+      "teleporters": [{ "x":140,"y":550,"id":1 }]
+    },
+    {
+      "id": "r2",
+      "name": "thematic name from biome 2",
+      "biome": "biome2",
+      "width": 1800, "height": 600,
+      "bgColors": ["#dark1","#dark2","#dark3"],
+      "platforms": [
+        { "x":0,"y":550,"width":1800,"height":50 },
+        { "x":200,"y":440,"width":120,"height":18 },
+        { "x":420,"y":380,"width":140,"height":18 },
+        { "x":660,"y":320,"width":150,"height":18 },
+        { "x":900,"y":280,"width":140,"height":18 },
+        { "x":1140,"y":350,"width":160,"height":18 },
+        { "x":1400,"y":430,"width":130,"height":18 }
+      ],
+      "enemies": [
+        { "x":500,"y":352,"type":"patrol","hp":40,"color":"#themeCol","w":26,"h":26 },
+        { "x":1450,"y":402,"type":"patrol","hp":40,"color":"#themeCol","w":26,"h":26 },
+        { "x":820,"y":240,"type":"flying","hp":28,"color":"#flierCol","w":28,"h":24 }
+      ],
+      "abilityPickups": [
+        { "x":250,"y":410,"type":"wall_jump" },
+        { "x":940,"y":240,"type":"shoot" }
+      ],
+      "hazards": [{ "x":320,"y":538,"w":80,"h":12,"type":"spikes" }],
+      "savePoints": [{ "x":1750,"y":522 }],
+      "collectibles": [
+        { "x":690,"y":290,"type":"missile_expansion" },
+        { "x":1170,"y":320,"type":"map_piece" },
+        { "x":460,"y":350,"type":"lore","text":"1-2 sentence lore fragment about this biome" }
+      ],
+      "breakables": [{ "x":1600,"y":510,"w":40,"h":40,"brokenBy":"missile" }],
+      "doors": [
+        { "x":20,"y":500,"w":24,"h":50,"toRoom":"r1","toX":1700,"toY":460 },
+        { "x":1750,"y":500,"w":24,"h":50,"toRoom":"r3","toX":80,"toY":460 }
+      ],
+      "teleporters": []
+    },
+    {
+      "id": "r3",
+      "name": "thematic name from biome 3",
+      "biome": "biome3",
+      "width": 1800, "height": 600,
+      "bgColors": ["#dark1","#dark2","#dark3"],
+      "platforms": [
+        { "x":0,"y":550,"width":1800,"height":50 },
+        { "x":180,"y":430,"width":130,"height":18 },
+        { "x":420,"y":360,"width":140,"height":18 },
+        { "x":680,"y":300,"width":150,"height":18 },
+        { "x":960,"y":390,"width":130,"height":18 },
+        { "x":1200,"y":320,"width":150,"height":18 },
+        { "x":1450,"y":420,"width":140,"height":18 }
+      ],
+      "enemies": [
+        { "x":460,"y":332,"type":"patrol","hp":42,"color":"#themeCol","w":26,"h":26 },
+        { "x":1500,"y":392,"type":"patrol","hp":42,"color":"#themeCol","w":26,"h":26 },
+        { "x":880,"y":260,"type":"flying","hp":30,"color":"#flierCol","w":28,"h":24 }
+      ],
+      "abilityPickups": [{ "x":720,"y":270,"type":"dash" }],
+      "hazards": [
+        { "x":340,"y":538,"w":70,"h":12,"type":"spikes" },
+        { "x":1280,"y":538,"w":80,"h":12,"type":"spikes" }
+      ],
+      "savePoints": [{ "x":100,"y":522 }],
+      "collectibles": [
+        { "x":1230,"y":290,"type":"coin" },
+        { "x":1010,"y":360,"type":"health" },
+        { "x":1480,"y":390,"type":"lore","text":"1-2 sentence lore fragment" }
+      ],
+      "breakables": [{ "x":1660,"y":510,"w":40,"h":40,"brokenBy":"dash" }],
+      "doors": [
+        { "x":20,"y":500,"w":24,"h":50,"toRoom":"r2","toX":1700,"toY":460 },
+        { "x":1750,"y":500,"w":24,"h":50,"toRoom":"r4","toX":80,"toY":460,"lockedBy":"shoot" }
+      ],
+      "teleporters": []
+    },
+    {
+      "id": "r4",
+      "name": "boss arena name from biome 4",
+      "biome": "biome4",
+      "width": 1800, "height": 600,
+      "bgColors": ["#dark1","#dark2","#dark3"],
+      "platforms": [
+        { "x":0,"y":550,"width":1800,"height":50 },
+        { "x":200,"y":430,"width":200,"height":18 },
+        { "x":600,"y":380,"width":200,"height":18 },
+        { "x":1000,"y":380,"width":200,"height":18 },
+        { "x":1400,"y":430,"width":200,"height":18 }
+      ],
+      "enemies": [
+        { "x":350,"y":402,"type":"flying","hp":35,"color":"#flierCol","w":28,"h":24 }
+      ],
+      "abilityPickups": [],
+      "hazards": [{ "x":500,"y":538,"w":120,"h":12,"type":"spikes" }],
+      "savePoints": [{ "x":100,"y":522 }],
+      "collectibles": [
+        { "x":920,"y":350,"type":"missile_expansion" },
+        { "x":1450,"y":400,"type":"lore","text":"final 1-2 sentence lore fragment revealing the truth" }
+      ],
+      "breakables": [],
+      "doors": [
+        { "x":20,"y":500,"w":24,"h":50,"toRoom":"r3","toX":1700,"toY":460 }
+      ],
+      "teleporters": [{ "x":1700,"y":550,"id":2 }],
+      "boss": {
+        "x":880,"y":460,"w":80,"h":90,
+        "hp":340,"color":"#bossCol",
+        "name":"boss name (use one from the bosses list)",
+        "phases":3,
+        "grantsAbility":"missile"
+      }
+    }
+  ],
   "physicsConfig": { "gravity": 620, "friction": 0.88 },
   "colors": {
     "background": "#darkestBgHex",
-    "platform": "#platformColorMatchingBiome",
+    "platform": "#platformColorMatchingMainBiome",
     "player": "#playerColor",
     "enemy": "#enemyColor",
     "accent": "#accentColorFromPalette"
   }
 }`;
+    }
 
     default:
       return `Generate content for the ${stage} stage of this metroidvania game. Return valid JSON only.`;
