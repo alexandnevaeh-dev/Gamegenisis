@@ -1,0 +1,44 @@
+Core Gameplay Loop
+Exploration First: You start in a relatively small, constrained area with basic movement (run, jump, basic attack). The world feels vast and mysterious.
+Ability Acquisition: You find upgrades (new weapons, double jump, wall slide, dash, morph ball, grapple beam, etc.) that act as "keys" for previously inaccessible paths.
+Backtracking & Revelation: After getting a new power, you revisit old areas. What looked like a dead end or decoration now becomes a new route. This creates constant "a-ha!" moments.
+Interconnected Map: The world is one big, seamless (or semi-seamless) labyrinth of themed zones connected by doors, elevators, tunnels, and shortcuts. Shortcuts often open permanently, making later travel faster.
+Progression: A mix of mandatory path-unlocking upgrades and optional power-ups, collectibles (missiles, health extensions, lore items), and skill-based secrets.
+World Design
+Organic, Hand-Crafted Layout: The map is designed like a puzzle. Verticality is crucial—tall shafts, deep pits, and layered horizontal sections.
+Themed Biomes: Typical zones include lush overgrowth, toxic swamps, mechanical factories, ancient ruins, frozen areas, volcanic zones, and haunted castles. Each has unique enemies, hazards, and visual/audio identity.
+Density: Every screen usually has multiple paths, secrets, or environmental storytelling. Nothing feels filler.
+Fast Travel: Later in the game, teleporters, elevators, or warp points reduce tedium.
+Hidden Details: Breakable walls, fake floors, obscure passages, and sequence breaks (clever players can skip sections).
+Combat & Abilities
+Responsive Action Combat: Tight controls are mandatory. Jumping and attacking feel weighty and precise.
+Varied Arsenal: Early weapons are basic; later ones have different properties (e.g., boomerang sword, piercing shots, area-of-effect spells).
+Enemy Design: Foes have specific behaviors that interact with the environment and your new abilities. Some are roadblocks until you have the right tool.
+Bosses: Memorable, multi-phase encounters that test mastery of new abilities. Defeating them often grants a major upgrade or story beat.
+Risk/Reward: Limited healing or resources encourage careful play. Some games have permadeath or save-scumming risks.
+Progression Systems
+Ability Gating: The defining feature—new powers are the only way forward (e.g., high jump to reach a ledge, underwater breathing to explore a flooded area).
+Collectibles: Energy tanks, missile expansions, map completions, optional "relics" or "charms" that change playstyle.
+Skill Ceiling: Pure platforming challenges, difficult optional bosses, and 100% completion runs.
+Non-linearity: Multiple routes to the same goal. Order of acquiring certain powers can vary.
+Narrative & Atmosphere
+Environmental Storytelling: Lore is often told through architecture, enemy design, item descriptions, logs, or brief cutscenes rather than heavy dialogue.
+Tone: Frequently moody, lonely, gothic, or sci-fi horror. You feel like an intruder in a fallen civilization.
+Player Agency: Minimal hand-holding. The game trusts you to explore and experiment.
+Multiple Endings: Based on completion percentage, time, or secret items (true ending usually requires near-100% exploration).
+Technical & Presentation Aspects
+Art Style: Classic pixel art (8/16-bit homage), beautiful hand-drawn, or stylized modern 2D. Strong use of parallax scrolling, lighting, and particle effects.
+Sound Design: Atmospheric music that shifts per region, impactful sound effects, and memorable boss themes. Silence is used effectively for tension.
+Controls & Camera: Side-view with precise physics. Some modern entries add slight depth (multi-layer backgrounds you can move between).
+Map System: In-game map is often incomplete at first—you fill it out by exploring (or buy map pieces). Markers for save points, shops, or teleporters.
+Save System: Scattered save rooms or checkpoints. Dying sends you back but usually keeps your progress and items.
+Sub-Genres & Variations
+Pure Metroidvanias: Heavy emphasis on exploration and minimal story (Super Metroid, Hollow Knight).
+Igavanias/Roguelike-Metroidvanias: Strong RPG elements, leveling, equipment, and castle randomization (Castlevania: Symphony of the Night, Dead Cells—though the latter is more roguelite).
+Modern Takes: Beautiful hand-animated (Ori series), open-world scaling (Hollow Knight: Silksong upcoming), or narrative-heavy (Blasphemous, Grime).
+3D or Hybrid: Games like Astro Bot or Control borrow elements, but core Metroidvanias stay 2D/side-view.
+Iconic Examples
+Foundational: Super Metroid (1994), Castlevania: Symphony of the Night (1997).
+Modern Classics: Hollow Knight, Ori and the Will of the Wisps, Axiom Verge, Bloodstained: Ritual of the Night, Guacamelee!, SteamWorld Dig 2, Environmental Station Alpha.
+Indie Gems: Celeste (platforming-focused), Pseudoregalia, Haiku the Robot.
+A great Metroidvania makes the world feel alive and reactive to your growth. Every new ability should feel transformative, turning "impossible" obstacles into trivial shortcuts and revealing layers you never noticed before. The best ones create a sense of wonder and mastery that few other genres match.
