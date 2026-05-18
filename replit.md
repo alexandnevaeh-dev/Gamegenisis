@@ -137,7 +137,13 @@ cd artifacts/metroidvania && EAS_NO_VCS=1 eas build --profile preview --platform
 
 ### Latest preview builds
 
-- **Android preview APK (latest — multi-room metroidvania: doors, bosses, projectiles, secrets, world map, endings)** — build id `96d88093-b94b-49bb-9a7b-8ffce2708399`, status: queued
-  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/96d88093-b94b-49bb-9a7b-8ffce2708399
+- **Android preview APK (latest — BYOK with masked-key round-trip + 13 model options: Claude/GPT/Gemini/OpenRouter)** — build id `234ba4e3-fd41-475f-86f0-3f2313a612fa`, status: queued
+  - Build page (with install QR): https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/234ba4e3-fd41-475f-86f0-3f2313a612fa
+- **Android preview APK (pre-security-fix — BYOK + 13 model options)** — build id `5bef2b43-d672-46c7-9a13-31685dfa8d95`, status: queued
+  - Build page: https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/5bef2b43-d672-46c7-9a13-31685dfa8d95
+- **Android preview APK (previous — playtest control fix: bottom controls no longer hidden by tab bar)** — build id `865d60db-3eeb-4d24-bf3a-ef02087462e8`, status: queued
+  - Build page: https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/865d60db-3eeb-4d24-bf3a-ef02087462e8
+- **Android preview APK (multi-room metroidvania: doors, bosses, projectiles, secrets, world map, endings)** — build id `96d88093-b94b-49bb-9a7b-8ffce2708399`, status: queued
+  - Build page: https://expo.dev/accounts/alexandnevaeh/projects/metroidvania/builds/96d88093-b94b-49bb-9a7b-8ffce2708399
 - **Android preview APK (previous — single-room playtest)** — build id `8fd56879-1064-4cb6-a6e8-cd5b44ab1a38`, status: FINISHED
   - Direct APK: https://expo.dev/artifacts/eas/iL9DabWUAgfz26T8LNpJaf.apk

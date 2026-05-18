@@ -5,8 +5,9 @@ import {
   projectsTable,
 } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { anthropic } from "@workspace/integrations-anthropic-ai";
+import { modelConfigsTable } from "@workspace/db";
 import { logger } from "./logger";
+import { getCompletion, type CustomKeys } from "./ai-providers";
 
 type Prev = Record<string, unknown>;
 
@@ -500,6 +501,13 @@ export async function runGeneration(
       .where(eq(projectsTable.id, projectId));
     if (!project) throw new Error("Project not found");
 
+    const [cfg] = await db
+      .select()
+      .from(modelConfigsTable)
+      .where(eq(modelConfigsTable.id, "default"));
+    const customKeys: CustomKeys =
+      (cfg?.customKeys as CustomKeys | undefined) ?? {};
+
     for (let i = 0; i < stages.length; i++) {
       const stage = stages[i];
       const stageProgress = Math.floor((i / stages.length) * 90);
@@ -533,20 +541,20 @@ export async function runGeneration(
       );
       const modelId = modelOverrides?.[stage] ?? "claude-sonnet-4-6";
 
-      const response = await anthropic.messages.create({
-        model: modelId,
-        max_tokens: 16384,
-        messages: [{ role: "user", content: prompt }],
+      const response = await getCompletion({
+        modelId,
+        prompt,
+        maxTokens: 16384,
+        customKeys,
       });
 
-      if (response.stop_reason === "max_tokens") {
+      if (response.truncated) {
         throw new Error(
           `Stage "${stage}" response was cut off (max_tokens reached). Try a more capable model or contact support.`,
         );
       }
 
-      const block = response.content[0];
-      const rawText = block.type === "text" ? block.text : "{}";
+      const rawText = response.text;
 
       let content: Record<string, unknown>;
       try {

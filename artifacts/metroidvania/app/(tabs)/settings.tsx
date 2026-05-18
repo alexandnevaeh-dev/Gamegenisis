@@ -47,6 +47,8 @@ export default function SettingsScreen() {
   const saveMutation = useSaveModelConfig();
 
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [customKeys, setCustomKeys] = useState<Record<string, string>>({});
+  const [editedKeyFields, setEditedKeyFields] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState(false);
 
   const [apiUrl, setApiUrl] = useState("");
@@ -60,6 +62,32 @@ export default function SettingsScreen() {
       setApiUrlDraft(resolved);
     });
   }, []);
+
+  useEffect(() => {
+    if (config?.customKeys) {
+      // Hydrate any non-edited fields from server (which returns masked values
+      // like "••••abcd" for secrets and full strings for base URLs).
+      setCustomKeys((prev) => {
+        const next = { ...prev };
+        for (const [k, v] of Object.entries(
+          config.customKeys as Record<string, string>,
+        )) {
+          if (!editedKeyFields.has(k)) next[k] = v;
+        }
+        return next;
+      });
+    }
+  }, [config, editedKeyFields]);
+
+  function setProviderKey(field: string, value: string) {
+    setEditedKeyFields((prev) => {
+      const next = new Set(prev);
+      next.add(field);
+      return next;
+    });
+    setCustomKeys((prev) => ({ ...prev, [field]: value }));
+    setSaved(false);
+  }
 
   const handleSaveApiUrl = useCallback(() => {
     const trimmed = apiUrlDraft.trim().replace(/\/+$/, "");
@@ -85,11 +113,18 @@ export default function SettingsScreen() {
   }
 
   function handleSave() {
+    // Only send fields the user actually edited. The backend treats the mask
+    // ("••••...") as "unchanged" and empty string as "delete this key".
+    const editedKeys: Record<string, string> = {};
+    editedKeyFields.forEach((field) => {
+      editedKeys[field] = (customKeys[field] ?? "").trim();
+    });
     saveMutation.mutate(
-      { data: { assignments: currentAssignments } },
+      { data: { assignments: currentAssignments, customKeys: editedKeys } },
       {
         onSuccess: () => {
           setSaved(true);
+          setEditedKeyFields(new Set());
           refetch();
           setTimeout(() => setSaved(false), 2000);
         },
@@ -174,10 +209,56 @@ export default function SettingsScreen() {
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
+            API Keys (BYOK)
+          </Text>
+          <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
+            Optional. Add your own keys to unlock GPT, Gemini, OpenRouter models, or to point Claude at a different endpoint. Leave blank to keep using the Replit-managed Anthropic models.
+          </Text>
+
+          {[
+            { field: "anthropic", label: "Anthropic API Key", placeholder: "sk-ant-..." },
+            { field: "anthropicBaseUrl", label: "Anthropic Base URL (optional)", placeholder: "https://api.anthropic.com" },
+            { field: "openai", label: "OpenAI API Key", placeholder: "sk-..." },
+            { field: "gemini", label: "Google Gemini API Key", placeholder: "AIza..." },
+            { field: "openrouter", label: "OpenRouter API Key", placeholder: "sk-or-..." },
+          ].map(({ field, label, placeholder }) => {
+            const value = customKeys[field] ?? "";
+            const isSecret = !field.endsWith("BaseUrl");
+            return (
+              <View key={field} style={styles.keyRow}>
+                <Text style={[styles.keyLabel, { color: colors.mutedForeground }]}>{label}</Text>
+                <TextInput
+                  value={value}
+                  onChangeText={(t) => setProviderKey(field, t)}
+                  placeholder={placeholder}
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry={isSecret && value.length > 0}
+                  keyboardType={field.endsWith("BaseUrl") ? "url" : "default"}
+                  style={[
+                    styles.apiInput,
+                    {
+                      backgroundColor: colors.input,
+                      borderColor: value ? colors.primary : colors.border,
+                      color: colors.foreground,
+                    },
+                  ]}
+                />
+              </View>
+            );
+          })}
+          <Text style={[styles.keyHint, { color: colors.mutedForeground }]}>
+            Keys are stored in your project database and sent only to the selected provider during generation. Click Save Configuration below to apply.
+          </Text>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.foreground }]}>
             Model Assignments
           </Text>
           <Text style={[styles.sectionSub, { color: colors.mutedForeground }]}>
-            Choose which AI model handles each generation task. All models use Replit AI Integrations — no API keys required.
+            Choose which AI model handles each generation task. Models marked (BYOK) require an API key above.
           </Text>
 
           {STAGES.map((stage) => {
@@ -257,7 +338,7 @@ export default function SettingsScreen() {
                 Replit AI Integrations
               </Text>
               <Text style={[styles.providerSub, { color: colors.mutedForeground }]}>
-                Anthropic Claude models via Replit managed proxy. No API keys required. Billed to your Replit credits.
+                Anthropic Claude (Sonnet/Opus/Haiku) via Replit managed proxy — no key required, billed to your Replit credits. Other providers (OpenAI, Gemini, OpenRouter) unlock when you add an API key above.
               </Text>
             </View>
           </View>
@@ -270,7 +351,7 @@ export default function SettingsScreen() {
             ["Version", "1.0.0"],
             ["Engine", "Phaser 3 (WebView)"],
             ["Export", "Expo EAS (APK/AAB)"],
-            ["AI Models", "Claude Sonnet, Opus, Haiku"],
+            ["AI Models", "Claude, GPT, Gemini, OpenRouter"],
           ].map(([k, v]) => (
             <View key={k} style={[styles.aboutRow, { borderColor: colors.border }]}>
               <Text style={[styles.aboutKey, { color: colors.mutedForeground }]}>{k}</Text>
@@ -321,6 +402,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   apiStatusText: { fontSize: 12, flex: 1 },
+  keyRow: { gap: 6 },
+  keyLabel: { fontSize: 12, fontWeight: "600" },
+  keyHint: { fontSize: 11, lineHeight: 16, fontStyle: "italic" },
   stageRow: {
     borderTopWidth: 1,
     paddingTop: 12,
